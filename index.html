@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>导购员业绩管理系统</title>
+    <title>线上推广员业绩管理系统</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
         * {
@@ -12,13 +13,11 @@
             padding: 0;
             box-sizing: border-box;
         }
-        
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
             background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 50%, #60a5fa 100%);
             min-height: 100vh;
         }
-        
         .app-container {
             max-width: 480px;
             margin: 0 auto;
@@ -27,11 +26,9 @@
             position: relative;
             padding-bottom: 80px;
         }
-        
         .gradient-bg {
             background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 50%, #60a5fa 100%);
         }
-        
         .card {
             background: white;
             border-radius: 16px;
@@ -39,7 +36,6 @@
             padding: 24px;
             margin: 16px;
         }
-        
         .btn-primary {
             background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
             color: white;
@@ -52,12 +48,10 @@
             transition: all 0.3s;
             width: 100%;
         }
-        
         .btn-primary:hover {
             transform: translateY(-2px);
             box-shadow: 0 8px 25px rgba(30, 58, 138, 0.3);
         }
-        
         .btn-secondary {
             background: white;
             color: #1e3a8a;
@@ -69,12 +63,10 @@
             cursor: pointer;
             transition: all 0.3s;
         }
-        
         .btn-secondary:hover {
             background: #1e3a8a;
             color: white;
         }
-        
         .btn-edit {
             background: #f0f9ff;
             color: #0369a1;
@@ -86,17 +78,14 @@
             cursor: pointer;
             transition: all 0.2s;
         }
-        
         .btn-edit:hover {
             background: #0ea5e9;
             color: white;
         }
-        
         .btn-edit:disabled {
             opacity: 0.5;
             cursor: not-allowed;
         }
-        
         .input-field {
             width: 100%;
             padding: 16px 18px;
@@ -107,14 +96,12 @@
             margin-bottom: 16px;
             background: #f8fafc;
         }
-        
         .input-field:focus {
             outline: none;
             border-color: #3b82f6;
             background: white;
             box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
         }
-        
         .bottom-nav {
             position: fixed;
             bottom: 0;
@@ -130,7 +117,6 @@
             z-index: 100;
             border-top: 1px solid #e2e8f0;
         }
-        
         .nav-item {
             display: flex;
             flex-direction: column;
@@ -141,22 +127,18 @@
             padding: 8px 20px;
             border-radius: 12px;
         }
-        
         .nav-item.active {
             color: #3b82f6;
             background: rgba(59, 130, 246, 0.1);
         }
-        
         .nav-item i {
             font-size: 22px;
             margin-bottom: 4px;
         }
-        
         .nav-item span {
             font-size: 12px;
             font-weight: 600;
         }
-        
         .modal-overlay {
             position: fixed;
             top: 0;
@@ -171,12 +153,10 @@
             padding: 20px;
             animation: fadeIn 0.3s;
         }
-        
         @keyframes fadeIn {
             from { opacity: 0; }
             to { opacity: 1; }
         }
-        
         .modal-content {
             background: white;
             border-radius: 20px;
@@ -187,12 +167,10 @@
             overflow-y: auto;
             animation: slideUp 0.3s;
         }
-        
         @keyframes slideUp {
             from { transform: translateY(20px); opacity: 0; }
             to { transform: translateY(0); opacity: 1; }
         }
-        
         .stat-card {
             background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
             color: white;
@@ -202,18 +180,15 @@
             text-align: center;
             box-shadow: 0 10px 40px rgba(30, 58, 138, 0.3);
         }
-        
         .stat-value {
             font-size: 52px;
             font-weight: 800;
             margin-bottom: 8px;
         }
-        
         .stat-label {
             font-size: 15px;
             opacity: 0.9;
         }
-        
         .record-item {
             display: flex;
             justify-content: space-between;
@@ -221,33 +196,27 @@
             padding: 16px 0;
             border-bottom: 1px solid #f1f5f9;
         }
-        
         .record-item:last-child {
             border-bottom: none;
         }
-        
         .record-date {
             font-weight: 700;
             color: #1e293b;
             font-size: 15px;
         }
-        
         .record-data {
             text-align: right;
         }
-        
         .record-data span {
             display: block;
             font-size: 14px;
             color: #64748b;
         }
-        
         .record-edit {
             margin-top: 8px;
             font-size: 12px;
             color: #94a3b8;
         }
-        
         .rank-item {
             display: flex;
             align-items: center;
@@ -258,12 +227,10 @@
             box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
             transition: all 0.3s;
         }
-        
         .rank-item:hover {
             transform: translateY(-2px);
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
         }
-        
         .rank-number {
             width: 44px;
             height: 44px;
@@ -275,46 +242,38 @@
             font-size: 18px;
             margin-right: 16px;
         }
-        
         .rank-number.gold {
             background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
             color: white;
             box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);
         }
-        
         .rank-number.silver {
             background: linear-gradient(135deg, #94a3b8 0%, #64748b 100%);
             color: white;
             box-shadow: 0 4px 15px rgba(100, 116, 139, 0.3);
         }
-        
         .rank-number.bronze {
             background: linear-gradient(135deg, #fb923c 0%, #ea580c 100%);
             color: white;
             box-shadow: 0 4px 15px rgba(234, 88, 12, 0.3);
         }
-        
         .rank-number.normal {
             background: #f1f5f9;
             color: #64748b;
         }
-        
         .rank-info {
             flex: 1;
         }
-        
         .rank-name {
             font-weight: 700;
             color: #1e293b;
             font-size: 16px;
         }
-        
         .rank-score {
             color: #3b82f6;
             font-weight: 800;
             font-size: 20px;
         }
-        
         .toggle-switch {
             position: relative;
             width: 52px;
@@ -324,11 +283,9 @@
             cursor: pointer;
             transition: background 0.3s;
         }
-        
         .toggle-switch.active {
             background: #3b82f6;
         }
-        
         .toggle-switch::after {
             content: '';
             position: absolute;
@@ -341,23 +298,18 @@
             transition: transform 0.3s;
             box-shadow: 0 2px 8px rgba(0,0,0,0.15);
         }
-        
         .toggle-switch.active::after {
             transform: translateX(24px);
         }
-        
         .page {
             display: none;
         }
-        
         .page.active {
             display: block;
         }
-        
         .hidden {
             display: none !important;
         }
-        
         .badge {
             display: inline-block;
             padding: 6px 14px;
@@ -365,17 +317,14 @@
             font-size: 12px;
             font-weight: 700;
         }
-        
         .badge-admin {
             background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
             color: #b45309;
         }
-        
         .badge-user {
             background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
             color: #1d4ed8;
         }
-        
         .filter-bar {
             display: flex;
             gap: 12px;
@@ -384,7 +333,6 @@
             flex-wrap: wrap;
             border-bottom: 1px solid #e2e8f0;
         }
-        
         .filter-bar select,
         .filter-bar input {
             padding: 12px 16px;
@@ -393,7 +341,6 @@
             font-size: 14px;
             flex: 1;
         }
-        
         .toast {
             position: fixed;
             top: 20px;
@@ -408,18 +355,15 @@
             font-weight: 500;
             box-shadow: 0 10px 40px rgba(0,0,0,0.2);
         }
-        
         @keyframes slideDown {
             from { opacity: 0; transform: translate(-50%, -20px); }
             to { opacity: 1; transform: translate(-50%, 0); }
         }
-        
         .role-selector {
             display: flex;
             gap: 12px;
             margin-bottom: 24px;
         }
-        
         .role-btn {
             flex: 1;
             padding: 16px;
@@ -430,24 +374,20 @@
             transition: all 0.3s;
             text-align: center;
         }
-        
         .role-btn.active {
             border-color: #3b82f6;
             background: rgba(59, 130, 246, 0.1);
         }
-        
         .role-btn i {
             font-size: 24px;
             margin-bottom: 8px;
             display: block;
             color: #3b82f6;
         }
-        
         .role-btn span {
             font-weight: 600;
             color: #1e293b;
         }
-        
         .divider {
             display: flex;
             align-items: center;
@@ -456,18 +396,15 @@
             color: #94a3b8;
             font-size: 14px;
         }
-        
         .divider::before,
         .divider::after {
             content: '';
             flex: 1;
             border-bottom: 1px solid #e2e8f0;
         }
-        
         .divider span {
             padding: 0 16px;
         }
-        
         .avatar {
             width: 100px;
             height: 100px;
@@ -479,35 +416,29 @@
             margin: 0 auto 16px;
             box-shadow: 0 8px 25px rgba(59, 130, 246, 0.3);
         }
-        
         .avatar i {
-            font-size: 44px;
+            font-size: 48px;
             color: white;
         }
-        
         .quick-stats {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 16px;
             margin-top: 24px;
         }
-        
         .quick-stat {
             background: rgba(255,255,255,0.15);
             padding: 16px;
             border-radius: 12px;
         }
-        
         .quick-stat-value {
             font-size: 28px;
             font-weight: 800;
         }
-        
         .quick-stat-label {
             font-size: 13px;
             opacity: 0.9;
         }
-        
         .month-selector {
             background: rgba(255,255,255,0.15);
             border: none;
@@ -518,29 +449,55 @@
             font-weight: 600;
             cursor: pointer;
         }
-        
         .month-selector option {
             color: #1e293b;
+        }
+        .multi-select-container {
+            position: relative;
+            flex: 1;
+        }
+        .multi-select-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            margin-top: 8px;
+            max-height: 250px;
+            overflow-y: auto;
+            z-index: 100;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        .select-option {
+            padding: 10px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .select-option:hover {
+            background: #f1f5f9;
         }
     </style>
 </head>
 <body>
     <div class="app-container" id="app">
-        <!-- 选择登录方式 -->
         <div id="loginChoicePage" class="page active">
             <div style="padding: 60px 24px; text-align: center;">
                 <div style="width: 120px; height: 120px; background: white; border-radius: 30px; display: flex; align-items: center; justify-content: center; margin: 0 auto 24px; box-shadow: 0 10px 40px rgba(0,0,0,0.15);">
                     <i class="fas fa-chart-line" style="font-size: 56px; color: #3b82f6;"></i>
                 </div>
                 <h1 style="font-size: 28px; font-weight: 800; color: #1e293b; margin-bottom: 8px;">业绩管理系统</h1>
-                <p style="color: #64748b; margin-bottom: 48px;">专业的导购员业绩管理平台</p>
+                <p style="color: #64748b; margin-bottom: 48px;">专业的线上推广员业绩管理平台</p>
             </div>
             
             <div class="card">
                 <div class="role-selector">
                     <div class="role-btn active" onclick="selectRole('user')">
                         <i class="fas fa-user-tie"></i>
-                        <span>导购员登录</span>
+                        <span>线上推广员登录</span>
                     </div>
                     <div class="role-btn" onclick="selectRole('admin')">
                         <i class="fas fa-user-shield"></i>
@@ -566,14 +523,13 @@
             </div>
         </div>
 
-        <!-- 注册页面 -->
         <div id="registerPage" class="page">
             <div class="gradient-bg" style="padding: 24px;">
                 <div style="display: flex; align-items: center;">
                     <button onclick="showLoginChoice()" style="background: rgba(255,255,255,0.15); border: none; color: white; padding: 12px; border-radius: 10px; cursor: pointer;">
                         <i class="fas fa-arrow-left" style="font-size: 18px;"></i>
                     </button>
-                    <h2 style="color: white; font-size: 20px; font-weight: 700; margin-left: 16px;">注册账号</h2>
+                    <h2 style="color: white; font-size: 22px; font-weight: 700; margin-left: 16px;">注册账号</h2>
                 </div>
             </div>
             
@@ -581,7 +537,7 @@
                 <div class="role-selector">
                     <div class="role-btn active" onclick="selectRole('user', true)">
                         <i class="fas fa-user-tie"></i>
-                        <span>导购员注册</span>
+                        <span>线上推广员注册</span>
                     </div>
                     <div class="role-btn" onclick="selectRole('admin', true)">
                         <i class="fas fa-user-shield"></i>
@@ -602,13 +558,11 @@
             </div>
         </div>
         
-        <!-- 导购员首页 -->
         <div id="homePage" class="page">
             <div class="gradient-bg" style="padding: 24px 16px 50px;">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
                     <h2 style="color: white; font-size: 22px; font-weight: 700;">我的业绩</h2>
-                    <select id="currentMonth" class="month-selector" onchange="changeMonth()">
-                    </select>
+                    <select id="currentMonth" class="month-selector" onchange="changeMonth()"></select>
                 </div>
             </div>
             
@@ -646,7 +600,6 @@
             </div>
         </div>
         
-        <!-- 排名页 -->
         <div id="rankingPage" class="page">
             <div class="gradient-bg" style="padding: 30px 16px 60px;">
                 <h2 style="color: white; font-size: 22px; font-weight: 700; text-align: center; display: flex; align-items: center; justify-content: center; gap: 10px;">
@@ -655,11 +608,9 @@
                 <p style="color: rgba(255,255,255,0.85); text-align: center; margin-top: 8px;">按礼包售卖数量排名</p>
             </div>
             
-            <div style="padding: 0 16px; margin-top: -40px;" id="rankingList">
-            </div>
+            <div style="padding: 0 16px; margin-top: -40px;" id="rankingList"></div>
         </div>
         
-        <!-- 我的页面 -->
         <div id="profilePage" class="page">
             <div class="gradient-bg" style="padding: 40px 16px 60px;">
                 <div style="text-align: center;">
@@ -667,7 +618,7 @@
                         <i class="fas fa-user"></i>
                     </div>
                     <h2 id="profileUsername" style="color: white; font-size: 24px; font-weight: 700; margin-bottom: 8px;">用户名</h2>
-                    <span id="profileRole" class="badge badge-user">导购员</span>
+                    <span id="profileRole" class="badge badge-user">线上推广员</span>
                 </div>
             </div>
             
@@ -678,7 +629,7 @@
                     <label style="display: block; font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 8px;">修改姓名</label>
                     <div style="display: flex; gap: 10px;">
                         <input type="text" id="editUsername" class="input-field" style="flex: 1; margin-bottom: 0;" placeholder="请输入新姓名">
-                        <button class="btn-primary" style="padding: 16px 24px; width: auto;" onclick="updateUsername()">保存</button>
+                        <button class="btn-primary" style="padding: 16px 20px; width: auto;" onclick="updateUsername()">保存</button>
                     </div>
                 </div>
                 
@@ -698,7 +649,6 @@
             </div>
         </div>
         
-        <!-- 管理员页面 -->
         <div id="adminPage" class="page">
             <div class="gradient-bg" style="padding: 30px 16px;">
                 <h2 style="color: white; font-size: 22px; font-weight: 700; display: flex; align-items: center; gap: 10px;">
@@ -712,18 +662,30 @@
             </div>
             
             <div class="filter-bar">
-                <select id="filterUser">
-                    <option value="">全部导购员</option>
-                </select>
+                <div class="multi-select-container">
+                    <div id="multiSelectTrigger" style="padding: 14px 16px; border: 2px solid #e2e8f0; border-radius: 12px; background: white; cursor: pointer; display: flex; align-items: center; justify-content: space-between;" onclick="toggleMultiSelect()">
+                        <span id="selectedNamesText" style="color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">选择线上推广员</span>
+                        <i class="fas fa-chevron-down" style="color: #94a3b8;"></i>
+                    </div>
+                    <div id="multiSelectDropdown" class="multi-select-dropdown hidden">
+                        <div style="padding: 12px; border-bottom: 1px solid #f1f5f9; position: sticky; top: 0; background: white;">
+                            <input type="text" id="multiSelectSearch" placeholder="搜索姓名..." oninput="filterMultiSelectOptions()" style="width: 100%; padding: 10px 12px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 14px; outline: none;">
+                        </div>
+                        <div id="multiSelectOptions"></div>
+                    </div>
+                </div>
                 <input type="date" id="filterDate" placeholder="选择日期">
                 <button class="btn-primary" style="padding: 12px 20px; font-size: 14px; width: auto;" onclick="filterRecords()">
                     <i class="fas fa-filter"></i>
                 </button>
             </div>
             
-            <div style="padding: 0 16px; margin-bottom: 16px;">
-                <button class="btn-secondary" style="width: 100%;" onclick="exportAllData()">
-                    <i class="fas fa-download" style="margin-right: 8px;"></i> 导出全部数据
+            <div style="padding: 0 16px; margin-bottom: 16px; display: flex; gap: 12px;">
+                <button class="btn-secondary" style="flex: 1;" onclick="refreshData()">
+                    <i class="fas fa-sync-alt" style="margin-right: 8px;"></i> 刷新数据
+                </button>
+                <button class="btn-secondary" style="flex: 1;" onclick="exportAllData()">
+                    <i class="fas fa-download" style="margin-right: 8px;"></i> 导出数据
                 </button>
             </div>
             
@@ -743,7 +705,6 @@
             </div>
         </div>
         
-        <!-- 底部导航 -->
         <div id="bottomNav" class="bottom-nav hidden">
             <div class="nav-item active" onclick="switchPage('home')">
                 <i class="fas fa-home"></i>
@@ -759,7 +720,6 @@
             </div>
         </div>
         
-        <!-- 填写数据弹窗 -->
         <div id="formModal" class="modal-overlay hidden">
             <div class="modal-content">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px;">
@@ -770,7 +730,7 @@
                 </div>
                 
                 <label style="display: block; font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 8px;">日期</label>
-                <input type="date" id="formDate" class="input-field">
+                <input type="date" id="formDate" class="input-field" max="">
                 
                 <label style="display: block; font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 8px;">直播达成</label>
                 <input type="number" id="formLiveReached" class="input-field" placeholder="请输入直播达成数量" min="0">
@@ -791,30 +751,69 @@
     </div>
 
     <script>
+        const SUPABASE_URL = 'https://eklhxokclpqtcxzriybu.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrbGh4b2tjbHBxdGN4enJpeWJ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzMTgyNTAsImV4cCI6MjA5NTg5NDI1MH0.LX3gUE0thfPXGe48JFQlPXigCCBhbK-N_MHMKEz4iNs';
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        
         let currentUser = null;
         let currentRole = 'user';
         let selectedYear = new Date().getFullYear();
         let selectedMonth = new Date().getMonth();
         let editingRecordId = null;
+        let selectedUserIds = [];
         let appData = {
             users: [],
             records: []
         };
-
-        function init() {
-            loadAppData();
+        
+        async function init() {
+            await loadAppData();
             checkAuth();
             populateMonthSelector();
         }
-
-        function loadAppData() {
-            const saved = localStorage.getItem('performanceAppData');
-            if (saved) {
-                appData = JSON.parse(saved);
+        
+        async function loadAppData() {
+            try {
+                const [usersRes, recordsRes] = await Promise.all([
+                    supabaseClient.from('users').select('*'),
+                    supabaseClient.from('records').select('*').order('record_date', { ascending: false })
+                ]);
+                
+                if (usersRes.data) {
+                    appData.users = usersRes.data.map(u => ({
+                        id: u.id,
+                        name: u.name,
+                        phone: u.phone,
+                        password: u.password,
+                        role: u.role,
+                        subscriptionEnabled: u.subscription_enabled,
+                        createdAt: u.created_at
+                    }));
+                }
+                
+                if (recordsRes.data) {
+                    appData.records = recordsRes.data.map(r => ({
+                        id: r.id,
+                        userId: r.user_id,
+                        userName: r.user_name,
+                        recordDate: r.record_date,
+                        liveReached: r.live_reached,
+                        videoCount: r.video_count,
+                        giftCount: r.gift_count,
+                        editCount: r.edit_count
+                    }));
+                }
+            } catch (err) {
+                console.error('加载数据失败:', err);
+                showToast('网络错误，使用本地缓存');
+                const saved = localStorage.getItem('performanceAppData');
+                if (saved) {
+                    appData = JSON.parse(saved);
+                }
             }
         }
-
-        function saveAppData() {
+        
+        async function saveAppData() {
             localStorage.setItem('performanceAppData', JSON.stringify(appData));
         }
 
@@ -870,7 +869,7 @@
             document.getElementById('registerPage').classList.add('active');
         }
 
-        function handleLogin() {
+        async function handleLogin() {
             const phone = document.getElementById('loginPhone').value.trim();
             const password = document.getElementById('loginPassword').value;
             
@@ -889,25 +888,50 @@
                 return;
             }
             
-            let user = appData.users.find(u => u.phone === phone && u.role === currentRole);
+            showToast('登录中...');
             
-            if (!user) {
-                showToast('账号不存在，请先注册');
-                return;
+            try {
+                const { data: users, error } = await supabaseClient
+                    .from('users')
+                    .select('*')
+                    .eq('phone', phone)
+                    .eq('role', currentRole);
+                
+                if (error) throw error;
+                
+                const user = users && users.length > 0 ? users[0] : null;
+                
+                if (!user) {
+                    showToast('账号不存在，请先注册');
+                    return;
+                }
+                
+                if (user.password !== password) {
+                    showToast('密码错误');
+                    return;
+                }
+                
+                const userObj = {
+                    id: user.id,
+                    name: user.name,
+                    phone: user.phone,
+                    password: user.password,
+                    role: user.role,
+                    subscriptionEnabled: user.subscription_enabled,
+                    createdAt: user.created_at
+                };
+                
+                currentUser = userObj;
+                localStorage.setItem('currentUser', JSON.stringify(userObj));
+                showToast('登录成功');
+                showMainApp();
+            } catch (err) {
+                console.error('登录失败:', err);
+                showToast('登录失败，请检查网络');
             }
-            
-            if (user.password !== password) {
-                showToast('密码错误');
-                return;
-            }
-            
-            currentUser = user;
-            localStorage.setItem('currentUser', JSON.stringify(user));
-            showToast('登录成功');
-            showMainApp();
         }
 
-        function handleRegister() {
+        async function handleRegister() {
             const name = document.getElementById('registerName').value.trim();
             const phone = document.getElementById('registerPhone').value.trim();
             const password = document.getElementById('registerPassword').value;
@@ -937,28 +961,56 @@
                 return;
             }
             
-            if (appData.users.find(u => u.phone === phone)) {
-                showToast('该手机号已注册');
-                return;
+            showToast('注册中...');
+            
+            try {
+                const { data: existing } = await supabaseClient
+                    .from('users')
+                    .select('id')
+                    .eq('phone', phone);
+                
+                if (existing && existing.length > 0) {
+                    showToast('该手机号已注册');
+                    return;
+                }
+                
+                const newUserId = Date.now().toString();
+                const newUser = {
+                    id: newUserId,
+                    name: name,
+                    phone: phone,
+                    password: password,
+                    role: currentRole,
+                    subscription_enabled: false
+                };
+                
+                const { error } = await supabaseClient
+                    .from('users')
+                    .insert([newUser]);
+                
+                if (error) throw error;
+                
+                const userObj = {
+                    id: newUserId,
+                    name: name,
+                    phone: phone,
+                    password: password,
+                    role: currentRole,
+                    subscriptionEnabled: false,
+                    createdAt: new Date().toISOString()
+                };
+                
+                appData.users.push(userObj);
+                saveAppData();
+                
+                currentUser = userObj;
+                localStorage.setItem('currentUser', JSON.stringify(userObj));
+                showToast('注册成功');
+                showMainApp();
+            } catch (err) {
+                console.error('注册失败:', err);
+                showToast('注册失败：' + (err.message || '请检查网络'));
             }
-            
-            const newUser = {
-                id: Date.now().toString(),
-                name: name,
-                phone: phone,
-                password: password,
-                role: currentRole,
-                subscriptionEnabled: false,
-                createdAt: new Date().toISOString()
-            };
-            
-            appData.users.push(newUser);
-            saveAppData();
-            
-            currentUser = newUser;
-            localStorage.setItem('currentUser', JSON.stringify(newUser));
-            showToast('注册成功');
-            showMainApp();
         }
 
         function checkAuth() {
@@ -981,8 +1033,7 @@
             if (currentUser.role === 'admin') {
                 switchPage('admin');
                 const navItems = document.querySelectorAll('.nav-item');
-                navItems[0].style.display = 'none'; // 隐藏首页按钮
-                // 让第三个按钮可以在管理和我的页面间切换
+                navItems[0].style.display = 'none';
                 navItems[2].innerHTML = '<i class="fas fa-cog"></i><span>管理</span>';
                 navItems[2].onclick = () => {
                     const profilePage = document.getElementById('profilePage');
@@ -997,7 +1048,6 @@
                 };
             } else {
                 switchPage('home');
-                // 重置导航
                 const navItems = document.querySelectorAll('.nav-item');
                 navItems[0].style.display = 'flex';
                 navItems[2].innerHTML = '<i class="fas fa-user"></i><span>我的</span>';
@@ -1011,7 +1061,6 @@
             document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
             document.querySelectorAll('.nav-item').forEach((n, i) => {
                 n.classList.remove('active');
-                // 处理管理员的导航状态
                 if (currentUser && currentUser.role === 'admin') {
                     if ((page === 'ranking' && i === 1) || 
                         (page === 'profile' && i === 2) ||
@@ -1019,7 +1068,6 @@
                         n.classList.add('active');
                     }
                 } else {
-                    // 普通用户的导航
                     if ((page === 'home' && i === 0) || 
                         (page === 'ranking' && i === 1) || 
                         (page === 'profile' && i === 2)) {
@@ -1030,16 +1078,16 @@
             
             if (page === 'home') {
                 document.getElementById('homePage').classList.add('active');
-                loadHomeData();
+                loadAppData().then(() => loadHomeData());
             } else if (page === 'ranking') {
                 document.getElementById('rankingPage').classList.add('active');
-                loadRankingData();
+                loadAppData().then(() => loadRankingData());
             } else if (page === 'profile') {
                 document.getElementById('profilePage').classList.add('active');
                 updateProfilePage();
             } else if (page === 'admin') {
                 document.getElementById('adminPage').classList.add('active');
-                loadAdminData();
+                loadAppData().then(() => loadAdminData());
             }
         }
 
@@ -1194,11 +1242,15 @@
             if (!currentUser) return;
             
             document.getElementById('profileUsername').textContent = currentUser.name;
-            document.getElementById('editUsername').value = currentUser.name;
             
-            const roleEl = document.getElementById('profileRole');
-            roleEl.textContent = currentUser.role === 'admin' ? '管理员' : '导购员';
-            roleEl.className = currentUser.role === 'admin' ? 'badge badge-admin' : 'badge badge-user';
+            const roleBadge = document.getElementById('profileRole');
+            if (currentUser.role === 'admin') {
+                roleBadge.textContent = '管理员';
+                roleBadge.className = 'badge badge-admin';
+            } else {
+                roleBadge.textContent = '线上推广员';
+                roleBadge.className = 'badge badge-user';
+            }
             
             const toggle = document.getElementById('subscriptionToggle');
             if (currentUser.subscriptionEnabled) {
@@ -1208,164 +1260,90 @@
             }
         }
 
-        function updateUsername() {
+        async function updateUsername() {
             const newName = document.getElementById('editUsername').value.trim();
+            
             if (!newName) {
-                showToast('姓名不能为空');
+                showToast('请输入新姓名');
                 return;
             }
             
-            currentUser.name = newName;
-            const userIdx = appData.users.findIndex(u => u.id === currentUser.id);
-            if (userIdx !== -1) {
-                appData.users[userIdx].name = newName;
-            }
-            
-            appData.records.forEach(record => {
-                if (record.userId === currentUser.id) {
-                    record.userName = newName;
+            try {
+                const { error } = await supabaseClient
+                    .from('users')
+                    .update({ name: newName })
+                    .eq('id', currentUser.id);
+                
+                if (error) throw error;
+                
+                const userIndex = appData.users.findIndex(u => u.id === currentUser.id);
+                if (userIndex !== -1) {
+                    appData.users[userIndex].name = newName;
                 }
-            });
-            
-            saveAppData();
-            localStorage.setItem('currentUser', JSON.stringify(currentUser));
-            updateProfilePage();
-            loadRankingData();
-            showToast('姓名已更新');
-        }
-
-        function toggleSubscription() {
-            currentUser.subscriptionEnabled = !currentUser.subscriptionEnabled;
-            const userIdx = appData.users.findIndex(u => u.id === currentUser.id);
-            if (userIdx !== -1) {
-                appData.users[userIdx].subscriptionEnabled = currentUser.subscriptionEnabled;
-            }
-            saveAppData();
-            localStorage.setItem('currentUser', JSON.stringify(currentUser));
-            updateProfilePage();
-            showToast(currentUser.subscriptionEnabled ? '已开启提醒' : '已关闭提醒');
-        }
-
-        function loadAdminData() {
-            populateUserFilter();
-            filterRecords();
-            
-            // 检查是否需要重置今日计数
-            const lastResetDate = localStorage.getItem('lastResetDate');
-            const today = new Date().toISOString().split('T')[0];
-            
-            if (lastResetDate !== today) {
-                // 今日未重置，清空之前的计数记录
-                localStorage.removeItem('todayFilledUsers');
-                localStorage.setItem('lastResetDate', today);
-            }
-            
-            // 计算今日填写人数
-            const uniqueUserIds = new Set();
-            appData.records.forEach(r => {
-                if (r.recordDate === today) {
-                    uniqueUserIds.add(r.userId);
+                
+                for (let i = 0; i < appData.records.length; i++) {
+                    if (appData.records[i].userId === currentUser.id) {
+                        appData.records[i].userName = newName;
+                        await supabaseClient
+                            .from('records')
+                            .update({ user_name: newName })
+                            .eq('id', appData.records[i].id);
+                    }
                 }
-            });
-            document.getElementById('todayFillCount').textContent = uniqueUserIds.size;
-        }
-
-        function populateUserFilter() {
-            const select = document.getElementById('filterUser');
-            select.innerHTML = '<option value="">全部导购员</option>';
-            appData.users
-                .filter(u => u.role !== 'admin')
-                .forEach(u => {
-                    select.innerHTML += `<option value="${u.id}">${u.name}</option>`;
-                });
-        }
-
-        function filterRecords() {
-            let filtered = [...appData.records];
-            
-            const userId = document.getElementById('filterUser').value;
-            const date = document.getElementById('filterDate').value;
-            
-            if (userId) {
-                filtered = filtered.filter(r => r.userId === userId);
-            }
-            if (date) {
-                filtered = filtered.filter(r => r.recordDate === date);
-            }
-            
-            filtered.sort((a, b) => new Date(b.recordDate) - new Date(a.recordDate));
-            renderAdminRecordsList(filtered);
-        }
-
-        function renderAdminRecordsList(records) {
-            const container = document.getElementById('adminRecordsList');
-            
-            if (records.length === 0) {
-                container.innerHTML = '<div style="text-align: center; color: #94a3b8; padding: 40px 20px;">暂无记录</div>';
-                return;
-            }
-            
-            container.innerHTML = records.map(r => {
-                const user = appData.users.find(u => u.id === r.userId);
-                return `
-                    <div class="record-item">
-                        <div>
-                            <div class="record-date">${user ? user.name : '未知'} - ${formatDate(r.recordDate)}</div>
-                        </div>
-                        <div class="record-data" style="display: flex; align-items: center;">
-                            <div style="text-align: right; margin-right: 10px;">
-                                <span>🎁 礼包: ${r.giftCount || 0}</span>
-                                <span>📺 直播: ${r.liveReached || 0}</span>
-                                <span>🎬 视频: ${r.videoCount || 0}</span>
-                            </div>
-                            <button class="btn-edit" style="background: #fecaca; color: #dc2626; border: 1px solid #dc2626;" onclick="deleteRecord('${r.id}')">
-                                <i class="fas fa-trash"></i> 删除
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-        
-        function deleteRecord(recordId) {
-            if (confirm('确定要删除这条记录吗？')) {
-                appData.records = appData.records.filter(r => r.id !== recordId);
+                
                 saveAppData();
-                loadAdminData();
-                loadRankingData();
-                showToast('记录已删除');
+                
+                currentUser.name = newName;
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                
+                updateProfilePage();
+                showToast('姓名修改成功');
+                document.getElementById('editUsername').value = '';
+            } catch (err) {
+                console.error('更新姓名失败:', err);
+                showToast('更新失败，请检查网络');
             }
         }
 
-        function exportAllData() {
-            const csvContent = [
-                ['姓名', '日期', '直播达成', '短视频数量', '礼包售卖数量'].join(','),
-                ...appData.records.map(r => {
-                    const user = appData.users.find(u => u.id === r.userId);
-                    return [
-                        user ? user.name : '未知',
-                        r.recordDate,
-                        r.liveReached || 0,
-                        r.videoCount || 0,
-                        r.giftCount || 0
-                    ].join(',');
-                })
-            ].join('\n');
+        async function toggleSubscription() {
+            const newValue = !currentUser.subscriptionEnabled;
             
-            const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
-            const link = document.createElement('a');
-            link.href = URL.createObjectURL(blob);
-            link.download = `业绩数据_${new Date().toISOString().split('T')[0]}.csv`;
-            link.click();
-            
-            showToast('数据已导出');
+            try {
+                const { error } = await supabaseClient
+                    .from('users')
+                    .update({ subscription_enabled: newValue })
+                    .eq('id', currentUser.id);
+                
+                if (error) throw error;
+                
+                const userIndex = appData.users.findIndex(u => u.id === currentUser.id);
+                if (userIndex !== -1) {
+                    appData.users[userIndex].subscriptionEnabled = newValue;
+                }
+                
+                saveAppData();
+                
+                currentUser.subscriptionEnabled = newValue;
+                localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                
+                updateProfilePage();
+                showToast(newValue ? '已开启提醒' : '已关闭提醒');
+            } catch (err) {
+                console.error('更新提醒失败:', err);
+                showToast('更新失败，请检查网络');
+            }
         }
 
         function openFormModal() {
             editingRecordId = null;
             document.getElementById('formTitle').textContent = '填写今日数据';
             document.getElementById('formSubmitBtn').textContent = '提交数据';
-            document.getElementById('formDate').valueAsDate = new Date();
+            
+            const today = new Date().toISOString().split('T')[0];
+            const formDateInput = document.getElementById('formDate');
+            formDateInput.value = today;
+            formDateInput.max = today;
+            
             document.getElementById('formLiveReached').value = '';
             document.getElementById('formVideoCount').value = '';
             document.getElementById('formGiftCount').value = '';
@@ -1385,7 +1363,12 @@
             editingRecordId = recordId;
             document.getElementById('formTitle').textContent = '修改数据';
             document.getElementById('formSubmitBtn').textContent = '保存修改';
-            document.getElementById('formDate').value = record.recordDate;
+            
+            const today = new Date().toISOString().split('T')[0];
+            const formDateInput = document.getElementById('formDate');
+            formDateInput.value = record.recordDate;
+            formDateInput.max = today;
+            
             document.getElementById('formLiveReached').value = record.liveReached || '';
             document.getElementById('formVideoCount').value = record.videoCount || '';
             document.getElementById('formGiftCount').value = record.giftCount || '';
@@ -1397,7 +1380,7 @@
             editingRecordId = null;
         }
 
-        function submitForm() {
+        async function submitForm() {
             const recordDate = document.getElementById('formDate').value;
             const liveReached = parseInt(document.getElementById('formLiveReached').value) || 0;
             const videoCount = parseInt(document.getElementById('formVideoCount').value) || 0;
@@ -1408,85 +1391,353 @@
                 return;
             }
             
-            if (editingRecordId) {
-                const recordIdx = appData.records.findIndex(r => r.id === editingRecordId);
-                if (recordIdx !== -1) {
-                    appData.records[recordIdx].recordDate = recordDate;
-                    appData.records[recordIdx].liveReached = liveReached;
-                    appData.records[recordIdx].videoCount = videoCount;
-                    appData.records[recordIdx].giftCount = giftCount;
-                    appData.records[recordIdx].editCount = (appData.records[recordIdx].editCount || 0) + 1;
-                    showToast('修改成功');
-                }
-            } else {
-                const today = new Date().toISOString().split('T')[0];
-                if (recordDate === today) {
-                    const existingToday = appData.records.find(
-                        r => r.userId === currentUser.id && r.recordDate === today
-                    );
-                    if (existingToday) {
-                        showToast('今日已填写数据');
+            const today = new Date().toISOString().split('T')[0];
+            if (recordDate > today) {
+                showToast('不能选择未来日期');
+                return;
+            }
+            
+            if (liveReached === 0 && videoCount === 0 && giftCount === 0) {
+                showToast('请填写至少一项数据');
+                return;
+            }
+            
+            showToast('提交中...');
+            
+            try {
+                if (editingRecordId) {
+                    const existingRecord = appData.records.find(r => r.id === editingRecordId);
+                    if (!existingRecord) {
+                        showToast('记录不存在');
                         return;
                     }
+                    
+                    const newEditCount = (existingRecord.editCount || 0) + 1;
+                    
+                    const { error } = await supabaseClient
+                        .from('records')
+                        .update({
+                            record_date: recordDate,
+                            live_reached: liveReached,
+                            video_count: videoCount,
+                            gift_count: giftCount,
+                            edit_count: newEditCount
+                        })
+                        .eq('id', editingRecordId);
+                    
+                    if (error) throw error;
+                    
+                    existingRecord.recordDate = recordDate;
+                    existingRecord.liveReached = liveReached;
+                    existingRecord.videoCount = videoCount;
+                    existingRecord.giftCount = giftCount;
+                    existingRecord.editCount = newEditCount;
+                    
+                    saveAppData();
+                    
+                    showToast('修改成功');
+                } else {
+                    const existingRecord = appData.records.find(r => 
+                        r.userId === currentUser.id && r.recordDate === recordDate
+                    );
+                    
+                    if (existingRecord) {
+                        showToast('该日期已填写过数据');
+                        return;
+                    }
+                    
+                    const newRecordId = Date.now().toString();
+                    const newRecord = {
+                        id: newRecordId,
+                        user_id: currentUser.id,
+                        user_name: currentUser.name,
+                        record_date: recordDate,
+                        live_reached: liveReached,
+                        video_count: videoCount,
+                        gift_count: giftCount,
+                        edit_count: 0
+                    };
+                    
+                    const { error } = await supabaseClient
+                        .from('records')
+                        .insert([newRecord]);
+                    
+                    if (error) throw error;
+                    
+                    appData.records.unshift({
+                        id: newRecordId,
+                        userId: currentUser.id,
+                        userName: currentUser.name,
+                        recordDate: recordDate,
+                        liveReached: liveReached,
+                        videoCount: videoCount,
+                        giftCount: giftCount,
+                        editCount: 0
+                    });
+                    
+                    saveAppData();
+                    
+                    showToast('提交成功');
                 }
                 
-                const newRecord = {
-                    id: Date.now().toString(),
-                    userId: currentUser.id,
-                    userName: currentUser.name,
-                    recordDate: recordDate,
-                    liveReached: liveReached,
-                    videoCount: videoCount,
-                    giftCount: giftCount,
-                    editCount: 0,
-                    createdAt: new Date().toISOString()
-                };
+                closeFormModal();
                 
-                appData.records.push(newRecord);
-                showToast('数据提交成功');
+                if (currentUser.role === 'admin') {
+                    loadAdminData();
+                } else {
+                    loadHomeData();
+                    loadRankingData();
+                }
+            } catch (err) {
+                console.error('提交失败:', err);
+                showToast('提交失败，请检查网络');
+            }
+        }
+
+        function loadAdminData() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayRecords = appData.records.filter(r => r.recordDate === today);
+            const uniqueUserIds = new Set(todayRecords.map(r => r.userId));
+            document.getElementById('todayFillCount').textContent = uniqueUserIds.size;
+            
+            renderMultiSelectOptions();
+            renderAdminRecordsList();
+        }
+
+        function renderMultiSelectOptions() {
+            const container = document.getElementById('multiSelectOptions');
+            const users = appData.users.filter(u => u.role === 'user');
+            
+            if (users.length === 0) {
+                container.innerHTML = '<div style="padding: 16px; text-align: center; color: #94a3b8;">暂无线上推广员</div>';
+                return;
             }
             
-            saveAppData();
-            closeFormModal();
-            loadHomeData();
-            loadRankingData();
+            container.innerHTML = `
+                <div style="padding: 10px 16px; cursor: pointer; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #f1f5f9;" onclick="toggleSelectAll()">
+                    <div style="width: 18px; height: 18px; border: 2px solid #e2e8f0; border-radius: 4px; display: flex; align-items: center; justify-content: center; ${selectedUserIds.length === users.length ? 'background: #3b82f6; border-color: #3b82f6;' : ''}">
+                        ${selectedUserIds.length === users.length ? '<i class="fas fa-check" style="color: white; font-size: 12px;"></i>' : ''}
+                    </div>
+                    <span style="font-weight: 600; color: #374151;">全选</span>
+                </div>
+            ` + users.map(u => {
+                const isSelected = selectedUserIds.includes(u.id);
+                return `
+                    <div class="select-option" data-name="${u.name.toLowerCase()}" onclick="toggleUserSelection('${u.id}')">
+                        <div style="width: 18px; height: 18px; border: 2px solid ${isSelected ? '#3b82f6' : '#e2e8f0'}; border-radius: 4px; display: flex; align-items: center; justify-content: center; ${isSelected ? 'background: #3b82f6;' : ''}">
+                            ${isSelected ? '<i class="fas fa-check" style="color: white; font-size: 12px;"></i>' : ''}
+                        </div>
+                        <span style="color: #374151;">${u.name}</span>
+                    </div>
+                `;
+            }).join('');
             
-            // 如果是管理员，更新今日填写人数
-            if (currentUser && currentUser.role === 'admin') {
+            updateSelectedText();
+        }
+
+        function updateSelectedText() {
+            const textEl = document.getElementById('selectedNamesText');
+            const selectedUsers = appData.users.filter(u => selectedUserIds.includes(u.id));
+            
+            if (selectedUsers.length === 0) {
+                textEl.textContent = '选择线上推广员';
+            } else if (selectedUsers.length === 1) {
+                textEl.textContent = selectedUsers[0].name;
+            } else if (selectedUsers.length <= 3) {
+                textEl.textContent = selectedUsers.map(u => u.name).join('、');
+            } else {
+                textEl.textContent = `已选择 ${selectedUsers.length} 人`;
+            }
+        }
+
+        function toggleMultiSelect() {
+            const dropdown = document.getElementById('multiSelectDropdown');
+            dropdown.classList.toggle('hidden');
+        }
+
+        function toggleUserSelection(userId) {
+            const index = selectedUserIds.indexOf(userId);
+            if (index > -1) {
+                selectedUserIds.splice(index, 1);
+            } else {
+                selectedUserIds.push(userId);
+            }
+            renderMultiSelectOptions();
+        }
+
+        function toggleSelectAll() {
+            const users = appData.users.filter(u => u.role === 'user');
+            if (selectedUserIds.length === users.length) {
+                selectedUserIds = [];
+            } else {
+                selectedUserIds = users.map(u => u.id);
+            }
+            renderMultiSelectOptions();
+        }
+
+        function filterMultiSelectOptions() {
+            const searchValue = document.getElementById('multiSelectSearch').value.toLowerCase();
+            document.querySelectorAll('.select-option').forEach(el => {
+                const name = el.dataset.name;
+                if (name && name.includes(searchValue)) {
+                    el.style.display = 'flex';
+                } else {
+                    el.style.display = 'none';
+                }
+            });
+        }
+
+        function filterRecords() {
+            renderAdminRecordsList();
+        }
+
+        function renderAdminRecordsList() {
+            const container = document.getElementById('adminRecordsList');
+            const filterDate = document.getElementById('filterDate').value;
+            
+            let filteredRecords = [...appData.records];
+            
+            if (selectedUserIds.length > 0) {
+                filteredRecords = filteredRecords.filter(r => selectedUserIds.includes(r.userId));
+            }
+            
+            if (filterDate) {
+                filteredRecords = filteredRecords.filter(r => r.recordDate === filterDate);
+            }
+            
+            if (filteredRecords.length === 0) {
+                container.innerHTML = '<div style="text-align: center; color: #94a3b8; padding: 40px 20px;">暂无数据</div>';
+                return;
+            }
+            
+            container.innerHTML = filteredRecords.map(r => `
+                <div style="padding: 16px 0; border-bottom: 1px solid #f1f5f9;">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                        <div>
+                            <div style="font-weight: 700; color: #1e293b;">${r.userName}</div>
+                            <div style="font-size: 14px; color: #94a3b8; margin-top: 4px;">${formatDate(r.recordDate)}</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 14px; color: #64748b;">
+                                <span>🎁 礼包: ${r.giftCount || 0}</span><br>
+                                <span>📺 直播: ${r.liveReached || 0}</span><br>
+                                <span>🎬 视频: ${r.videoCount || 0}</span>
+                            </div>
+                            <button style="margin-top: 8px; padding: 6px 12px; background: #fef2f2; color: #dc2626; border: 1px solid #fca5a5; border-radius: 6px; font-size: 12px; cursor: pointer;" onclick="deleteRecord('${r.id}')">
+                                删除
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function deleteRecord(recordId) {
+            if (!confirm('确定要删除这条记录吗？')) return;
+            
+            try {
+                const { error } = await supabaseClient
+                    .from('records')
+                    .delete()
+                    .eq('id', recordId);
+                
+                if (error) throw error;
+                
+                const index = appData.records.findIndex(r => r.id === recordId);
+                if (index !== -1) {
+                    appData.records.splice(index, 1);
+                }
+                
+                saveAppData();
+                showToast('删除成功');
                 loadAdminData();
+            } catch (err) {
+                console.error('删除失败:', err);
+                showToast('删除失败，请检查网络');
             }
+        }
+
+        async function refreshData() {
+            await loadAppData();
+            loadAdminData();
+            showToast('数据已刷新');
+        }
+
+        function exportAllData() {
+            let filteredRecords = [...appData.records];
+            
+            if (selectedUserIds.length > 0) {
+                filteredRecords = filteredRecords.filter(r => selectedUserIds.includes(r.userId));
+            }
+            
+            const csvContent = [
+                ['姓名', '日期', '直播达成', '短视频数量', '礼包售卖数量'].join(','),
+                ...filteredRecords.map(r => [
+                    r.userName,
+                    r.recordDate,
+                    r.liveReached || 0,
+                    r.videoCount || 0,
+                    r.giftCount || 0
+                ].join(','))
+            ].join('\n');
+            
+            const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `业绩数据_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            showToast(`已导出 ${filteredRecords.length} 条数据`);
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            localStorage.removeItem('currentUser');
+            selectedUserIds = [];
+            
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById('bottomNav').classList.add('hidden');
+            document.getElementById('loginChoicePage').classList.add('active');
+            
+            document.getElementById('loginPhone').value = '';
+            document.getElementById('loginPassword').value = '';
+            
+            showToast('已退出登录');
         }
 
         function formatDate(dateStr) {
             const date = new Date(dateStr);
-            return `${date.getMonth() + 1}月${date.getDate()}日`;
+            const month = (date.getMonth() + 1).toString().padStart(2, '0');
+            const day = date.getDate().toString().padStart(2, '0');
+            return `${month}月${day}日`;
         }
 
         function showToast(message) {
-            const existing = document.querySelector('.toast');
-            if (existing) existing.remove();
+            const existingToast = document.querySelector('.toast');
+            if (existingToast) {
+                existingToast.remove();
+            }
             
             const toast = document.createElement('div');
             toast.className = 'toast';
             toast.textContent = message;
             document.body.appendChild(toast);
             
-            setTimeout(() => toast.remove(), 3000);
+            setTimeout(() => {
+                toast.remove();
+            }, 2500);
         }
 
-        function handleLogout() {
-            currentUser = null;
-            localStorage.removeItem('currentUser');
-            document.getElementById('bottomNav').classList.add('hidden');
-            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-            document.getElementById('loginChoicePage').classList.add('active');
+        document.addEventListener('click', (e) => {
+            const multiSelectContainer = document.querySelector('.multi-select-container');
+            const dropdown = document.getElementById('multiSelectDropdown');
             
-            document.getElementById('loginPhone').value = '';
-            document.getElementById('loginPassword').value = '';
-            document.getElementById('registerName').value = '';
-            document.getElementById('registerPhone').value = '';
-            document.getElementById('registerPassword').value = '';
-        }
+            if (multiSelectContainer && !multiSelectContainer.contains(e.target) && !dropdown.classList.contains('hidden')) {
+                dropdown.classList.add('hidden');
+            }
+        });
 
         init();
     </script>
