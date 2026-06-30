@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>线上推广员业绩管理系统</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onerror="window.supabaseLoadFailed = true;"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <style>
         * {
             margin: 0;
@@ -480,6 +480,41 @@
         .select-option:hover {
             background: #f1f5f9;
         }
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 999;
+            backdrop-filter: blur(4px);
+        }
+        .loading-spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid #e2e8f0;
+            border-top-color: #3b82f6;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 16px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .loading-text {
+            color: #1e293b;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed !important;
+        }
     </style>
 </head>
 <body>
@@ -513,6 +548,10 @@
                     <input type="password" id="loginPassword" class="input-field" placeholder="请输入密码">
                     
                     <button class="btn-primary" onclick="handleLogin()">登录</button>
+                    
+                    <div style="text-align: center; margin-top: 16px;">
+                        <a href="javascript:void(0);" onclick="showForgotPasswordModal()" style="color: #3b82f6; font-size: 14px; text-decoration: none;">忘记密码？</a>
+                    </div>
                 </div>
                 
                 <div class="divider">
@@ -581,7 +620,21 @@
                 </div>
             </div>
             
-            <div style="padding: 0 16px;">
+            <div class="card" style="margin-top: 16px;">
+                <h3 style="font-size: 17px; font-weight: 700; color: #1e293b; margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">
+                    <i class="fas fa-user-plus" style="color: #10b981;"></i> 我的新客数量
+                </h3>
+                <div id="newCustomerDisplay" style="text-align: center; padding: 20px 0;">
+                    <div style="font-size: 48px; font-weight: 800; color: #10b981; line-height: 1.2;" id="myNewCustomerCount">0</div>
+                    <div style="font-size: 14px; color: #64748b; margin-top: 8px;">人</div>
+                </div>
+                <div style="margin-top: 16px; padding-top: 16px; border-top: 1px solid #f1f5f9;">
+                    <input type="text" id="newCustomerSearch" class="input-field" placeholder="搜索其他人员姓名..." oninput="searchNewCustomer()" style="margin-bottom: 0;">
+                    <div id="newCustomerSearchResult" style="max-height: 300px; overflow-y: auto; margin-top: 12px;"></div>
+                </div>
+            </div>
+            
+            <div style="padding: 0 16px; margin-top: 16px;">
                 <button id="addDataBtn" class="btn-primary" style="display: flex; align-items: center; justify-content: center; gap: 10px;" onclick="openFormModal()">
                     <i class="fas fa-plus-circle"></i> 填写今日数据
                 </button>
@@ -659,6 +712,16 @@
             <div class="stat-card" style="margin-top: -30px;">
                 <div class="stat-value" id="todayFillCount">0</div>
                 <div class="stat-label">今日已填写人数</div>
+            </div>
+            
+            <div class="card" style="margin-top: 16px;">
+                <h3 style="font-size: 17px; font-weight: 700; color: #1e293b; margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">
+                    <i class="fas fa-file-import" style="color: #8b5cf6;"></i> 新客数据导入
+                </h3>
+                <button class="btn-secondary" style="width: 100%;" onclick="importNewCustomerExcel()">
+                    <i class="fas fa-upload" style="margin-right: 8px;"></i> 导入新客Excel（E列姓名）
+                </button>
+                <div id="newCustomerImportStatus" style="margin-top: 12px; text-align: center; color: #64748b; font-size: 14px;"></div>
             </div>
             
             <div class="filter-bar">
@@ -748,12 +811,59 @@
                 <button id="formSubmitBtn" class="btn-primary" style="margin-top: 24px;" onclick="submitForm()">提交数据</button>
             </div>
         </div>
+
+        <div id="resetPwdModal" class="modal-overlay hidden">
+            <div class="modal-content">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px;">
+                    <h3 style="font-size: 20px; font-weight: 700; color: #1e293b;">忘记密码</h3>
+                    <button onclick="closeResetPwdModal()" style="background: none; border: none; font-size: 24px; color: #94a3b8; cursor: pointer; padding: 8px;">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div class="role-selector" style="margin-bottom: 24px;">
+                    <div class="role-btn active" id="resetRoleUser" onclick="selectResetRole('user')">
+                        <i class="fas fa-user-tie"></i>
+                        <span>线上推广员</span>
+                    </div>
+                    <div class="role-btn" id="resetRoleAdmin" onclick="selectResetRole('admin')">
+                        <i class="fas fa-user-shield"></i>
+                        <span>管理员</span>
+                    </div>
+                </div>
+                
+                <label style="display: block; font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 8px;">手机号</label>
+                <input type="tel" id="resetPhone" class="input-field" placeholder="请输入注册时的手机号" maxlength="11">
+                
+                <div style="margin-top: 16px;">
+                    <label style="display: block; font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 8px;">新密码</label>
+                    <input type="password" id="resetNewPassword" class="input-field" placeholder="请输入新密码（至少6位）">
+                </div>
+                
+                <div style="margin-top: 16px;">
+                    <label style="display: block; font-size: 14px; font-weight: 600; color: #374151; margin-bottom: 8px;">确认新密码</label>
+                    <input type="password" id="resetConfirmPassword" class="input-field" placeholder="请再次输入新密码">
+                </div>
+                
+                <button class="btn-primary" style="margin-top: 24px;" onclick="handlePasswordReset()">确认修改</button>
+            </div>
+        </div>
     </div>
 
     <script>
         const SUPABASE_URL = 'https://eklhxokclpqtcxzriybu.supabase.co';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrbGh4b2tjbHBxdGN4enJpeWJ1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzMTgyNTAsImV4cCI6MjA5NTg5NDI1MH0.LX3gUE0thfPXGe48JFQlPXigCCBhbK-N_MHMKEz4iNs';
-        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        let supabaseClient = null;
+        let supabaseAvailable = true;
+        
+        try {
+            if (window.supabase) {
+                supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+            }
+        } catch (e) {
+            console.error('Supabase初始化失败:', e);
+            supabaseAvailable = false;
+        }
         
         let currentUser = null;
         let currentRole = 'user';
@@ -765,51 +875,294 @@
             users: [],
             records: []
         };
+        let isOnline = navigator.onLine;
+        
+        window.addEventListener('online', () => { isOnline = true; });
+        window.addEventListener('offline', () => { isOnline = false; showToast('网络已断开'); });
         
         async function init() {
-            await loadAppData();
-            checkAuth();
-            populateMonthSelector();
+            try {
+                if (!supabaseClient && window.supabase && supabaseAvailable) {
+                    try {
+                        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                    } catch (e) {
+                        supabaseAvailable = false;
+                    }
+                }
+
+                showLoading('正在加载...');
+                const saved = localStorage.getItem('performanceAppData');
+                if (saved) {
+                    try {
+                        appData = JSON.parse(saved);
+                    } catch(e) {
+                        appData = { users: [], records: [] };
+                    }
+                }
+
+                try {
+                    await tryLoadCloudData();
+                    await loadNewCustomerData();
+                } catch (e) {
+                    console.warn('数据加载出现问题');
+                }
+
+                checkAuth();
+                populateMonthSelector();
+            } catch (err) {
+                console.error('初始化失败:', err);
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        async function loadNewCustomerData() {
+            if (!supabaseClient || !supabaseAvailable || !isOnline) return;
+            try {
+                const timeout = new Promise((_, reject) => {
+                    setTimeout(() => reject(new Error('timeout')), 8000);
+                });
+                const queryPromise = supabaseClient
+                    .from('new_customers')
+                    .select('*')
+                    .order('created_at', { ascending: false })
+                    .limit(1);
+                
+                const { data, error } = await Promise.race([queryPromise, timeout]);
+                if (!error && data && data.length > 0) {
+                    appData.newCustomerData = data[0].data || {};
+                    appData.newCustomerDate = data[0].created_at;
+                }
+            } catch (e) {
+                console.warn('新客数据加载失败');
+            }
+        }
+        
+        async function importNewCustomerExcel() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.xlsx,.xls,.csv';
+            
+            input.onchange = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                showLoading('正在解析Excel...');
+                
+                try {
+                    const data = await readExcelFile(file);
+                    const nameCount = processExcelData(data);
+                    
+                    if (Object.keys(nameCount).length === 0) {
+                        hideLoading();
+                        showToast('未找到有效数据，请检查E列姓名');
+                        return;
+                    }
+                    
+                    showLoading('正在保存数据...');
+                    await saveNewCustomerData(nameCount);
+                    
+                    appData.newCustomerData = nameCount;
+                    appData.newCustomerDate = new Date().toISOString();
+                    saveAppData();
+                    
+                    hideLoading();
+                    showToast(`导入成功，共 ${Object.keys(nameCount).length} 人`);
+                    
+                    if (currentUser.role === 'admin') {
+                        loadAdminData();
+                    } else {
+                        loadHomeData();
+                    }
+                } catch (err) {
+                    hideLoading();
+                    console.error('导入失败:', err);
+                    showToast('导入失败，请检查文件格式');
+                }
+            };
+            
+            input.click();
+        }
+        
+        function readExcelFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+                        resolve(jsonData);
+                    } catch (err) {
+                        reject(err);
+                    }
+                };
+                reader.onerror = reject;
+                reader.readAsArrayBuffer(file);
+            });
+        }
+        
+        function processExcelData(data) {
+            const nameCount = {};
+            
+            for (let i = 0; i < data.length; i++) {
+                const row = data[i];
+                if (row && row[4] !== undefined && row[4] !== null) {
+                    let name = String(row[4]).trim();
+                    if (name && name.length > 0) {
+                        nameCount[name] = (nameCount[name] || 0) + 1;
+                    }
+                }
+            }
+            
+            return nameCount;
+        }
+        
+        async function saveNewCustomerData(nameCount) {
+            if (!supabaseClient || !supabaseAvailable || !isOnline) {
+                appData.newCustomerData = nameCount;
+                saveAppData();
+                return;
+            }
+            
+            try {
+                const today = new Date().toISOString().split('T')[0];
+                
+                await supabaseClient
+                    .from('new_customers')
+                    .delete()
+                    .gte('created_at', today + 'T00:00:00')
+                    .lt('created_at', today + 'T23:59:59');
+                
+                const timeout = new Promise((_, reject) => {
+                    setTimeout(() => reject(new Error('timeout')), 10000);
+                });
+                const insertPromise = supabaseClient
+                    .from('new_customers')
+                    .insert([{
+                        data: nameCount,
+                        created_at: new Date().toISOString()
+                    }]);
+                
+                await Promise.race([insertPromise, timeout]);
+            } catch (err) {
+                console.error('保存新客数据失败:', err);
+            }
+        }
+        
+        function searchNewCustomer() {
+            const searchName = document.getElementById('newCustomerSearch').value.trim();
+            const resultDiv = document.getElementById('newCustomerSearchResult');
+            
+            if (!searchName) {
+                resultDiv.innerHTML = '';
+                return;
+            }
+            
+            let found = false;
+            let html = '';
+            
+            for (const [name, count] of Object.entries(appData.newCustomerData || {})) {
+                if (name.includes(searchName)) {
+                    found = true;
+                    html += `<div style="padding: 12px 0; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between;">
+                        <span style="color: #1e293b;">${name}</span>
+                        <span style="color: #3b82f6; font-weight: 600;">${count}人</span>
+                    </div>`;
+                }
+            }
+            
+            if (!found) {
+                resultDiv.innerHTML = '<div style="color: #94a3b8; text-align: center; padding: 20px;">未找到该姓名</div>';
+            } else {
+                resultDiv.innerHTML = html;
+            }
+        }
+        
+        function getNewCustomerCount(userName) {
+            const data = appData.newCustomerData || {};
+            return data[userName] || 0;
         }
         
         async function loadAppData() {
             try {
-                const [usersRes, recordsRes] = await Promise.all([
+                await tryLoadCloudData();
+                await loadNewCustomerData();
+            } catch (e) {
+                console.warn('加载云端数据失败，使用本地数据');
+            }
+        }
+
+        async function tryLoadCloudData() {
+            if (!supabaseClient || !supabaseAvailable || !isOnline) return;
+            try {
+                const timeout = new Promise((_, reject) => {
+                    setTimeout(() => reject(new Error('timeout')), 8000);
+                });
+                const dataPromise = Promise.all([
                     supabaseClient.from('users').select('*'),
                     supabaseClient.from('records').select('*').order('record_date', { ascending: false })
                 ]);
+                const [usersRes, recordsRes] = await Promise.race([dataPromise, timeout]);
                 
-                if (usersRes.data) {
+                let updated = false;
+                if (usersRes && usersRes.data) {
                     appData.users = usersRes.data.map(u => ({
-                        id: u.id,
-                        name: u.name,
-                        phone: u.phone,
-                        password: u.password,
-                        role: u.role,
-                        subscriptionEnabled: u.subscription_enabled,
-                        createdAt: u.created_at
+                        id: u.id, name: u.name, phone: u.phone, password: u.password,
+                        role: u.role, subscriptionEnabled: u.subscription_enabled, createdAt: u.created_at
                     }));
+                    updated = true;
                 }
-                
-                if (recordsRes.data) {
+                if (recordsRes && recordsRes.data) {
                     appData.records = recordsRes.data.map(r => ({
-                        id: r.id,
-                        userId: r.user_id,
-                        userName: r.user_name,
-                        recordDate: r.record_date,
-                        liveReached: r.live_reached,
-                        videoCount: r.video_count,
-                        giftCount: r.gift_count,
-                        editCount: r.edit_count
+                        id: r.id, userId: r.user_id, userName: r.user_name, recordDate: r.record_date,
+                        liveReached: r.live_reached, videoCount: r.video_count, giftCount: r.gift_count, editCount: r.edit_count
+                    }));
+                    updated = true;
+                }
+                if (updated) saveAppData();
+            } catch (err) {
+                console.warn('云端数据加载失败，使用本地缓存');
+            }
+        }
+        
+        async function refreshCloudData() {
+            if (!supabaseClient || !supabaseAvailable) {
+                showToast('云端服务不可用');
+                return false;
+            }
+            if (!isOnline) {
+                showToast('网络未连接');
+                return false;
+            }
+            try {
+                const timeout = new Promise((_, reject) => {
+                    setTimeout(() => reject(new Error('timeout')), 10000);
+                });
+                const dataPromise = Promise.all([
+                    supabaseClient.from('users').select('*'),
+                    supabaseClient.from('records').select('*').order('record_date', { ascending: false })
+                ]);
+                const [usersRes, recordsRes] = await Promise.race([dataPromise, timeout]);
+                
+                if (usersRes && usersRes.data) {
+                    appData.users = usersRes.data.map(u => ({
+                        id: u.id, name: u.name, phone: u.phone, password: u.password,
+                        role: u.role, subscriptionEnabled: u.subscription_enabled, createdAt: u.created_at
                     }));
                 }
-            } catch (err) {
-                console.error('加载数据失败:', err);
-                showToast('网络错误，使用本地缓存');
-                const saved = localStorage.getItem('performanceAppData');
-                if (saved) {
-                    appData = JSON.parse(saved);
+                if (recordsRes && recordsRes.data) {
+                    appData.records = recordsRes.data.map(r => ({
+                        id: r.id, userId: r.user_id, userName: r.user_name, recordDate: r.record_date,
+                        liveReached: r.live_reached, videoCount: r.video_count, giftCount: r.gift_count, editCount: r.edit_count
+                    }));
                 }
+                saveAppData();
+                return true;
+            } catch (err) {
+                console.error('刷新失败:', err);
+                return false;
             }
         }
         
@@ -888,25 +1241,43 @@
                 return;
             }
             
-            showToast('登录中...');
+            showLoading('登录中...');
             
             try {
-                const { data: users, error } = await supabaseClient
-                    .from('users')
-                    .select('*')
-                    .eq('phone', phone)
-                    .eq('role', currentRole);
+                let user = null;
                 
-                if (error) throw error;
-                
-                const user = users && users.length > 0 ? users[0] : null;
+                if (supabaseClient && supabaseAvailable && isOnline) {
+                    const timeout = new Promise((_, reject) => {
+                        setTimeout(() => reject(new Error('timeout')), 10000);
+                    });
+                    const queryPromise = supabaseClient
+                        .from('users')
+                        .select('*')
+                        .eq('phone', phone)
+                        .eq('role', currentRole);
+                    
+                    try {
+                        const { data: users, error } = await Promise.race([queryPromise, timeout]);
+                        if (!error && users && users.length > 0) {
+                            user = users[0];
+                        }
+                    } catch (e) {
+                        console.warn('云端登录失败，尝试本地登录');
+                    }
+                }
                 
                 if (!user) {
+                    user = appData.users.find(u => u.phone === phone && u.role === currentRole);
+                }
+                
+                if (!user) {
+                    hideLoading();
                     showToast('账号不存在，请先注册');
                     return;
                 }
                 
                 if (user.password !== password) {
+                    hideLoading();
                     showToast('密码错误');
                     return;
                 }
@@ -923,11 +1294,151 @@
                 
                 currentUser = userObj;
                 localStorage.setItem('currentUser', JSON.stringify(userObj));
+                hideLoading();
                 showToast('登录成功');
                 showMainApp();
             } catch (err) {
                 console.error('登录失败:', err);
-                showToast('登录失败，请检查网络');
+                hideLoading();
+                
+                const user = appData.users.find(u => u.phone === phone && u.role === currentRole && u.password === password);
+                if (user) {
+                    currentUser = {
+                        id: user.id, name: user.name, phone: user.phone, password: user.password,
+                        role: user.role, subscriptionEnabled: user.subscription_enabled, createdAt: user.created_at
+                    };
+                    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+                    showToast('离线登录成功');
+                    showMainApp();
+                } else {
+                    showToast('登录失败，请检查网络后重试');
+                }
+            }
+        }
+
+        let resetRole = 'user';
+
+        function showForgotPasswordModal() {
+            resetRole = currentRole;
+            document.getElementById('resetPhone').value = '';
+            document.getElementById('resetNewPassword').value = '';
+            document.getElementById('resetConfirmPassword').value = '';
+            if (resetRole === 'admin') {
+                document.getElementById('resetRoleAdmin').classList.add('active');
+                document.getElementById('resetRoleUser').classList.remove('active');
+            } else {
+                document.getElementById('resetRoleUser').classList.add('active');
+                document.getElementById('resetRoleAdmin').classList.remove('active');
+            }
+            document.getElementById('resetPwdModal').classList.remove('hidden');
+        }
+
+        function closeResetPwdModal() {
+            document.getElementById('resetPwdModal').classList.add('hidden');
+        }
+
+        function selectResetRole(role) {
+            resetRole = role;
+            if (role === 'admin') {
+                document.getElementById('resetRoleAdmin').classList.add('active');
+                document.getElementById('resetRoleUser').classList.remove('active');
+            } else {
+                document.getElementById('resetRoleUser').classList.add('active');
+                document.getElementById('resetRoleAdmin').classList.remove('active');
+            }
+        }
+
+        async function handlePasswordReset() {
+            const phone = document.getElementById('resetPhone').value.trim();
+            const newPassword = document.getElementById('resetNewPassword').value;
+            const confirmPassword = document.getElementById('resetConfirmPassword').value;
+
+            if (!phone) {
+                showToast('请输入手机号');
+                return;
+            }
+
+            if (!/^1[3-9]\d{9}$/.test(phone)) {
+                showToast('请输入正确的手机号');
+                return;
+            }
+
+            if (!newPassword || newPassword.length < 6) {
+                showToast('密码至少6位');
+                return;
+            }
+
+            if (newPassword !== confirmPassword) {
+                showToast('两次输入的密码不一致');
+                return;
+            }
+
+            showLoading('修改中...');
+
+            try {
+                let user = null;
+
+                if (supabaseClient && supabaseAvailable && isOnline) {
+                    const timeout = new Promise((_, reject) => {
+                        setTimeout(() => reject(new Error('timeout')), 10000);
+                    });
+                    const queryPromise = supabaseClient
+                        .from('users')
+                        .select('*')
+                        .eq('phone', phone)
+                        .eq('role', resetRole);
+
+                    try {
+                        const { data: users, error } = await Promise.race([queryPromise, timeout]);
+                        if (!error && users && users.length > 0) {
+                            user = users[0];
+                        }
+                    } catch (e) {
+                        console.warn('云端查询失败');
+                    }
+                }
+
+                if (!user) {
+                    user = appData.users.find(u => u.phone === phone && u.role === resetRole);
+                }
+
+                if (!user) {
+                    hideLoading();
+                    showToast('账号不存在，请先注册');
+                    return;
+                }
+
+                // 更新本地数据
+                user.password = newPassword;
+                const userIndex = appData.users.findIndex(u => u.id === user.id);
+                if (userIndex !== -1) {
+                    appData.users[userIndex] = user;
+                }
+                saveAppData();
+
+                // 更新云端数据
+                if (supabaseClient && supabaseAvailable && isOnline) {
+                    try {
+                        const timeout = new Promise((_, reject) => {
+                            setTimeout(() => reject(new Error('timeout')), 10000);
+                        });
+                        const updatePromise = supabaseClient
+                            .from('users')
+                            .update({ password: newPassword })
+                            .eq('id', user.id);
+                        await Promise.race([updatePromise, timeout]);
+                    } catch (e) {
+                        console.warn('云端更新失败，本地已保存');
+                    }
+                }
+
+                hideLoading();
+                closeResetPwdModal();
+                showToast('密码修改成功，请使用新密码登录');
+            } catch (err) {
+                console.error('密码修改失败:', err);
+                hideLoading();
+                showToast('修改失败，请重试');
             }
         }
 
@@ -961,56 +1472,63 @@
                 return;
             }
             
-            showToast('注册中...');
+            showLoading('注册中...');
             
-            try {
-                const { data: existing } = await supabaseClient
-                    .from('users')
-                    .select('id')
-                    .eq('phone', phone);
-                
-                if (existing && existing.length > 0) {
-                    showToast('该手机号已注册');
-                    return;
-                }
-                
-                const newUserId = Date.now().toString();
-                const newUser = {
-                    id: newUserId,
-                    name: name,
-                    phone: phone,
-                    password: password,
-                    role: currentRole,
-                    subscription_enabled: false
-                };
-                
-                const { error } = await supabaseClient
-                    .from('users')
-                    .insert([newUser]);
-                
-                if (error) throw error;
-                
-                const userObj = {
-                    id: newUserId,
-                    name: name,
-                    phone: phone,
-                    password: password,
-                    role: currentRole,
-                    subscriptionEnabled: false,
-                    createdAt: new Date().toISOString()
-                };
-                
-                appData.users.push(userObj);
-                saveAppData();
-                
-                currentUser = userObj;
-                localStorage.setItem('currentUser', JSON.stringify(userObj));
-                showToast('注册成功');
-                showMainApp();
-            } catch (err) {
-                console.error('注册失败:', err);
-                showToast('注册失败：' + (err.message || '请检查网络'));
+            const localExisting = appData.users.find(u => u.phone === phone);
+            if (localExisting) {
+                hideLoading();
+                showToast('该手机号已注册');
+                return;
             }
+            
+            const newUserId = Date.now().toString();
+            const userObj = {
+                id: newUserId,
+                name: name,
+                phone: phone,
+                password: password,
+                role: currentRole,
+                subscriptionEnabled: false,
+                createdAt: new Date().toISOString()
+            };
+            
+            let cloudSuccess = false;
+            if (supabaseClient && supabaseAvailable && isOnline) {
+                try {
+                    const timeout = new Promise((_, reject) => {
+                        setTimeout(() => reject(new Error('timeout')), 10000);
+                    });
+                    const checkPromise = supabaseClient.from('users').select('id').eq('phone', phone);
+                    const { data: existing, error: checkError } = await Promise.race([checkPromise, timeout]);
+                    
+                    if (!checkError && existing && existing.length > 0) {
+                        hideLoading();
+                        showToast('该手机号已注册');
+                        return;
+                    }
+                    
+                    const newUserCloud = {
+                        id: newUserId, name: name, phone: phone, password: password,
+                        role: currentRole, subscription_enabled: false
+                    };
+                    const insertPromise = supabaseClient.from('users').insert([newUserCloud]);
+                    const { error: insertError } = await Promise.race([insertPromise, timeout]);
+                    
+                    if (!insertError) {
+                        cloudSuccess = true;
+                    }
+                } catch (e) {
+                    console.warn('云端注册失败，使用本地注册');
+                }
+            }
+            
+            appData.users.push(userObj);
+            saveAppData();
+            currentUser = userObj;
+            localStorage.setItem('currentUser', JSON.stringify(userObj));
+            hideLoading();
+            showToast(cloudSuccess ? '注册成功' : '注册成功(本地模式)');
+            showMainApp();
         }
 
         function checkAuth() {
@@ -1113,6 +1631,9 @@
             document.getElementById('totalGiftCount').textContent = totalGift;
             document.getElementById('totalLiveReached').textContent = totalLive;
             document.getElementById('totalVideoCount').textContent = totalVideo;
+            
+            const myNewCustomerCount = getNewCustomerCount(currentUser.name);
+            document.getElementById('myNewCustomerCount').textContent = myNewCustomerCount;
             
             const addBtn = document.getElementById('addDataBtn');
             const today = new Date().toISOString().split('T')[0];
@@ -1268,70 +1789,86 @@
                 return;
             }
             
-            try {
-                const { error } = await supabaseClient
-                    .from('users')
-                    .update({ name: newName })
-                    .eq('id', currentUser.id);
-                
-                if (error) throw error;
-                
-                const userIndex = appData.users.findIndex(u => u.id === currentUser.id);
-                if (userIndex !== -1) {
-                    appData.users[userIndex].name = newName;
-                }
-                
-                for (let i = 0; i < appData.records.length; i++) {
-                    if (appData.records[i].userId === currentUser.id) {
-                        appData.records[i].userName = newName;
-                        await supabaseClient
-                            .from('records')
-                            .update({ user_name: newName })
-                            .eq('id', appData.records[i].id);
-                    }
-                }
-                
-                saveAppData();
-                
-                currentUser.name = newName;
-                localStorage.setItem('currentUser', JSON.stringify(currentUser));
-                
-                updateProfilePage();
-                showToast('姓名修改成功');
-                document.getElementById('editUsername').value = '';
-            } catch (err) {
-                console.error('更新姓名失败:', err);
-                showToast('更新失败，请检查网络');
+            showLoading('更新中...');
+            
+            const userIndex = appData.users.findIndex(u => u.id === currentUser.id);
+            const oldName = currentUser.name;
+            
+            if (userIndex !== -1) {
+                appData.users[userIndex].name = newName;
             }
+            
+            for (let i = 0; i < appData.records.length; i++) {
+                if (appData.records[i].userId === currentUser.id) {
+                    appData.records[i].userName = newName;
+                }
+            }
+            
+            currentUser.name = newName;
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            saveAppData();
+            
+            if (supabaseClient && supabaseAvailable && isOnline) {
+                try {
+                    const timeout = new Promise((_, reject) => {
+                        setTimeout(() => reject(new Error('timeout')), 8000);
+                    });
+                    
+                    const updateUserPromise = supabaseClient
+                        .from('users')
+                        .update({ name: newName })
+                        .eq('id', currentUser.id);
+                    await Promise.race([updateUserPromise, timeout]).catch(() => {});
+                    
+                    const userRecords = appData.records.filter(r => r.userId === currentUser.id);
+                    for (const record of userRecords) {
+                        try {
+                            const updateRecordPromise = supabaseClient
+                                .from('records')
+                                .update({ user_name: newName })
+                                .eq('id', record.id);
+                            await Promise.race([updateRecordPromise, timeout]).catch(() => {});
+                        } catch (e) {}
+                    }
+                } catch (e) {
+                    console.warn('云端姓名更新失败');
+                }
+            }
+            
+            updateProfilePage();
+            document.getElementById('editUsername').value = '';
+            hideLoading();
+            showToast('姓名修改成功');
         }
 
         async function toggleSubscription() {
             const newValue = !currentUser.subscriptionEnabled;
             
-            try {
-                const { error } = await supabaseClient
-                    .from('users')
-                    .update({ subscription_enabled: newValue })
-                    .eq('id', currentUser.id);
-                
-                if (error) throw error;
-                
-                const userIndex = appData.users.findIndex(u => u.id === currentUser.id);
-                if (userIndex !== -1) {
-                    appData.users[userIndex].subscriptionEnabled = newValue;
-                }
-                
-                saveAppData();
-                
-                currentUser.subscriptionEnabled = newValue;
-                localStorage.setItem('currentUser', JSON.stringify(currentUser));
-                
-                updateProfilePage();
-                showToast(newValue ? '已开启提醒' : '已关闭提醒');
-            } catch (err) {
-                console.error('更新提醒失败:', err);
-                showToast('更新失败，请检查网络');
+            const userIndex = appData.users.findIndex(u => u.id === currentUser.id);
+            if (userIndex !== -1) {
+                appData.users[userIndex].subscriptionEnabled = newValue;
             }
+            saveAppData();
+            currentUser.subscriptionEnabled = newValue;
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            updateProfilePage();
+            
+            if (supabaseClient && supabaseAvailable && isOnline) {
+                try {
+                    const timeout = new Promise((_, reject) => {
+                        setTimeout(() => reject(new Error('timeout')), 8000);
+                    });
+                    const updatePromise = supabaseClient
+                        .from('users')
+                        .update({ subscription_enabled: newValue })
+                        .eq('id', currentUser.id);
+                    await Promise.race([updatePromise, timeout]).catch(() => {});
+                } catch (e) {
+                    console.warn('云端提醒状态更新失败');
+                }
+            }
+            
+            showToast(newValue ? '已开启提醒' : '已关闭提醒');
         }
 
         function openFormModal() {
@@ -1402,84 +1939,86 @@
                 return;
             }
             
-            showToast('提交中...');
+            showLoading('提交中...');
             
             try {
-                if (editingRecordId) {
+                let success = false;
+                let isEdit = !!editingRecordId;
+                let newEditCount = 0;
+                let newRecordId = null;
+                
+                if (isEdit) {
                     const existingRecord = appData.records.find(r => r.id === editingRecordId);
                     if (!existingRecord) {
+                        hideLoading();
                         showToast('记录不存在');
                         return;
                     }
+                    newEditCount = (existingRecord.editCount || 0) + 1;
                     
-                    const newEditCount = (existingRecord.editCount || 0) + 1;
-                    
-                    const { error } = await supabaseClient
-                        .from('records')
-                        .update({
-                            record_date: recordDate,
-                            live_reached: liveReached,
-                            video_count: videoCount,
-                            gift_count: giftCount,
-                            edit_count: newEditCount
-                        })
-                        .eq('id', editingRecordId);
-                    
-                    if (error) throw error;
+                    if (supabaseClient && supabaseAvailable && isOnline) {
+                        try {
+                            const timeout = new Promise((_, reject) => {
+                                setTimeout(() => reject(new Error('timeout')), 8000);
+                            });
+                            const updatePromise = supabaseClient.from('records').update({
+                                record_date: recordDate, live_reached: liveReached,
+                                video_count: videoCount, gift_count: giftCount, edit_count: newEditCount
+                            }).eq('id', editingRecordId);
+                            
+                            const { error } = await Promise.race([updatePromise, timeout]);
+                            if (!error) success = true;
+                        } catch (e) {
+                            console.warn('云端更新失败，使用本地更新');
+                        }
+                    }
                     
                     existingRecord.recordDate = recordDate;
                     existingRecord.liveReached = liveReached;
                     existingRecord.videoCount = videoCount;
                     existingRecord.giftCount = giftCount;
                     existingRecord.editCount = newEditCount;
-                    
                     saveAppData();
-                    
-                    showToast('修改成功');
                 } else {
                     const existingRecord = appData.records.find(r => 
                         r.userId === currentUser.id && r.recordDate === recordDate
                     );
-                    
                     if (existingRecord) {
+                        hideLoading();
                         showToast('该日期已填写过数据');
                         return;
                     }
                     
-                    const newRecordId = Date.now().toString();
-                    const newRecord = {
-                        id: newRecordId,
-                        user_id: currentUser.id,
-                        user_name: currentUser.name,
-                        record_date: recordDate,
-                        live_reached: liveReached,
-                        video_count: videoCount,
-                        gift_count: giftCount,
-                        edit_count: 0
-                    };
+                    newRecordId = Date.now().toString();
                     
-                    const { error } = await supabaseClient
-                        .from('records')
-                        .insert([newRecord]);
-                    
-                    if (error) throw error;
+                    if (supabaseClient && supabaseAvailable && isOnline) {
+                        try {
+                            const timeout = new Promise((_, reject) => {
+                                setTimeout(() => reject(new Error('timeout')), 8000);
+                            });
+                            const newRecordCloud = {
+                                id: newRecordId, user_id: currentUser.id, user_name: currentUser.name,
+                                record_date: recordDate, live_reached: liveReached,
+                                video_count: videoCount, gift_count: giftCount, edit_count: 0
+                            };
+                            const insertPromise = supabaseClient.from('records').insert([newRecordCloud]);
+                            const { error } = await Promise.race([insertPromise, timeout]);
+                            if (!error) success = true;
+                        } catch (e) {
+                            console.warn('云端插入失败，使用本地插入');
+                        }
+                    }
                     
                     appData.records.unshift({
-                        id: newRecordId,
-                        userId: currentUser.id,
-                        userName: currentUser.name,
-                        recordDate: recordDate,
-                        liveReached: liveReached,
-                        videoCount: videoCount,
-                        giftCount: giftCount,
-                        editCount: 0
+                        id: newRecordId, userId: currentUser.id, userName: currentUser.name,
+                        recordDate: recordDate, liveReached: liveReached, videoCount: videoCount,
+                        giftCount: giftCount, editCount: 0
                     });
-                    
                     saveAppData();
-                    
-                    showToast('提交成功');
                 }
                 
+                hideLoading();
+                showToast(isEdit ? (success ? '修改成功' : '修改成功(本地模式)') : (success ? '提交成功' : '提交成功(本地模式)'));
                 closeFormModal();
                 
                 if (currentUser.role === 'admin') {
@@ -1490,7 +2029,8 @@
                 }
             } catch (err) {
                 console.error('提交失败:', err);
-                showToast('提交失败，请检查网络');
+                hideLoading();
+                showToast('提交失败，请重试');
             }
         }
 
@@ -1636,12 +2176,20 @@
             if (!confirm('确定要删除这条记录吗？')) return;
             
             try {
-                const { error } = await supabaseClient
-                    .from('records')
-                    .delete()
-                    .eq('id', recordId);
-                
-                if (error) throw error;
+                if (supabaseClient && supabaseAvailable && isOnline) {
+                    try {
+                        const timeout = new Promise((_, reject) => {
+                            setTimeout(() => reject(new Error('timeout')), 8000);
+                        });
+                        const deletePromise = supabaseClient
+                            .from('records')
+                            .delete()
+                            .eq('id', recordId);
+                        await Promise.race([deletePromise, timeout]);
+                    } catch (e) {
+                        console.warn('云端删除失败，使用本地删除');
+                    }
+                }
                 
                 const index = appData.records.findIndex(r => r.id === recordId);
                 if (index !== -1) {
@@ -1653,14 +2201,16 @@
                 loadAdminData();
             } catch (err) {
                 console.error('删除失败:', err);
-                showToast('删除失败，请检查网络');
+                showToast('删除失败，请重试');
             }
         }
 
         async function refreshData() {
-            await loadAppData();
+            showLoading('刷新中...');
+            const success = await refreshCloudData();
             loadAdminData();
-            showToast('数据已刷新');
+            hideLoading();
+            showToast(success ? '数据已刷新' : '刷新完成，使用本地数据');
         }
 
         function exportAllData() {
@@ -1712,6 +2262,23 @@
             const month = (date.getMonth() + 1).toString().padStart(2, '0');
             const day = date.getDate().toString().padStart(2, '0');
             return `${month}月${day}日`;
+        }
+
+        function showLoading(message) {
+            hideLoading();
+            const loading = document.createElement('div');
+            loading.className = 'loading-overlay';
+            loading.id = 'loadingOverlay';
+            loading.innerHTML = `
+                <div class="loading-spinner"></div>
+                <div style="font-size: 15px; color: #1e293b; margin-top: 16px; font-weight: 500;">${message}</div>
+            `;
+            document.body.appendChild(loading);
+        }
+
+        function hideLoading() {
+            const existing = document.getElementById('loadingOverlay');
+            if (existing) existing.remove();
         }
 
         function showToast(message) {
